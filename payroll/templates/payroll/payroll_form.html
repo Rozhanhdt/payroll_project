@@ -1,0 +1,111 @@
+{% extends 'payroll/base.html' %}
+{% block content %}
+<h2 class="mb-4">فرم محاسبه و صدور فیش حقوقی</h2>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="card p-4 mb-4 shadow-sm">
+    <h5 class="mb-3">مشخصات کارمند</h5>
+    <div class="row align-items-end">
+      <div class="col-md-4">
+        {{ form.employee_code_input.label_tag }}
+        {{ form.employee_code_input }}
+      </div>
+      <div class="col-md-2">
+        <button type="button" id="fetch_employee_btn" class="btn btn-primary w-100">دریافت اطلاعات</button>
+      </div>
+    </div>
+    <div id="employee_info" class="row mt-3 p-3 bg-light border rounded shadow-sm d-none" style="border-right: 4px solid #0d6efd !important;">
+      <div class="col-md-3">نام و نام خانوادگی: <strong id="info_name" class="text-dark"></strong></div>
+      <div class="col-md-3">کد ملی: <strong id="info_national_id" class="text-dark"></strong></div>
+      <div class="col-md-3">شماره بیمه: <strong id="info_insurance" class="text-dark"></strong></div>
+      <div class="col-md-3">سمت: <strong id="info_position" class="text-dark"></strong></div>
+    </div>
+    <div id="employee_error" class="text-danger mt-2"></div>
+  </div>
+
+  <div class="row">
+    <div class="col-12 mb-4">
+      <div class="card p-3 shadow-sm">
+        <div class="row">
+          <div class="col-md-6">{{ form.month.label_tag }} {{ form.month }}</div>
+          <div class="col-md-6">{{ form.year.label_tag }} {{ form.year }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+      <div class="card p-4 shadow-sm h-100">
+        <h5 class="text-success mb-3">مزایا</h5>
+        {{ form.base_salary.label_tag }} {{ form.base_salary }}
+        <div class="mt-2"></div>
+        {{ form.total_benefits_amount.label_tag }} {{ form.total_benefits_amount }}
+        <div class="text-muted mt-1" style="font-size: 12px;">(حق مسکن + بن کارگری + حق اولاد + سنوات + اضافه‌کاری + ماموریت + سایر مزایا)</div>
+      </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+      <div class="card p-4 shadow-sm h-100">
+        <h5 class="text-danger mb-3">کسورات</h5>
+        {{ form.total_deductions_amount.label_tag }} {{ form.total_deductions_amount }}
+        <div class="text-muted mt-1" style="font-size: 12px;">(بیمه سهم کارگر + مالیات + مساعده + اقساط وام + سایر کسورات)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-4 mb-4 shadow-sm bg-light">
+    <div class="d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">خالص پرداختی:</h4>
+      <h3 id="net_payable_display" class="text-primary mb-0">0 ریال</h3>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary w-100 py-2 fs-5">تایید و صدور PDF فیش حقوقی</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('fetch_employee_btn').addEventListener('click', function() {
+    const code = document.getElementById('employee_code_input').value;
+    const infoDiv = document.getElementById('employee_info');
+    const errorDiv = document.getElementById('employee_error');
+
+    if (!code) {
+        errorDiv.textContent = 'لطفا ابتدا کد پرسنلی را وارد کنید.';
+        return;
+    }
+
+    fetch(`{% url 'get_employee_ajax' %}?code=${code}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                errorDiv.textContent = '';
+                document.getElementById('info_name').textContent = data.full_name;
+                document.getElementById('info_national_id').textContent = data.national_id;
+                document.getElementById('info_insurance').textContent = data.social_security_number;
+                document.getElementById('info_position').textContent = data.position;
+                infoDiv.classList.remove('d-none');
+            } else {
+                infoDiv.classList.add('d-none');
+                errorDiv.textContent = data.error;
+            }
+        });
+});
+
+function calculateTotals() {
+    let baseSalary = parseFloat(document.querySelector('[name="base_salary"]').value) || 0;
+    let totalBenefits = parseFloat(document.querySelector('[name="total_benefits_amount"]').value) || 0;
+    let totalDeductions = parseFloat(document.querySelector('[name="total_deductions_amount"]').value) || 0;
+    
+    let netPayable = (baseSalary + totalBenefits) - totalDeductions;
+    document.getElementById('net_payable_display').textContent = netPayable.toLocaleString() + ' ریال';
+}
+
+document.querySelectorAll('.benefit-input, .deduction-input').forEach(input => {
+    input.addEventListener('input', calculateTotals);
+});
+
+calculateTotals();
+</script>
+{% endblock %}

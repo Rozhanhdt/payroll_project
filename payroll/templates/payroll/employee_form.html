@@ -1,0 +1,15 @@
+{% extends 'payroll/base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4">
+      <h3 class="mb-4">{{ title }}</h3>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary w-100 mt-3">ذخیره اطلاعات</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

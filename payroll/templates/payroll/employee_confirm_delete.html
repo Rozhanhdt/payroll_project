@@ -1,0 +1,16 @@
+{% extends 'payroll/base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card shadow-sm p-4 text-center">
+      <h4>تایید حذف کارمند</h4>
+      <p class="my-3">آیا از حذف <strong>{{ employee.first_name }} {{ employee.last_name }}</strong> اطمینان دارید؟</p>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">بله، حذف شود</button>
+        <a href="{% url 'employee_list' %}" class="btn btn-secondary">انصراف</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
