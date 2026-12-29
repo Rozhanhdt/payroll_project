@@ -4,10 +4,6 @@ from django.contrib.auth import login
 from django.http import JsonResponse, HttpResponse
 from django.template.loader import render_to_string
 from django.db.models import Q
-import os
-
-# تنظیم مسیر GTK برای ویندوز (برای ساخت PDF)
-os.environ['WEASYPRINT_DLL_DIRECTORIES'] = r'C:\Program Files\GTK3-Runtime Win64\bin'
 
 from .models import Employee, Payroll
 # اضافه کردن فرم‌های جدید برای فارسی‌سازی
@@ -36,7 +32,7 @@ def employee_list(request):
         employees = employees.filter(
             Q(first_name__icontains=query) |
             Q(last_name__icontains=query) |
-            Q(employee_code__icontains=query)
+            Q(employee_code__exact=int(query)) if query.isdigit() else Q()
         )
     
     employees = employees.order_by('-id')
